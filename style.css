@@ -1,0 +1,52 @@
+:root {
+    --deep-navy: #1e202c;
+    --purple: #60519b;
+    --gray-blue: #31323e;
+    --ice-white: #bfc0d1;
+    --app-bg: #f8f9fa;
+    --card-bg: #ffffff;
+    --text-main: #212529;
+}
+
+body.dark-mode {
+    --app-bg: var(--deep-navy);
+    --card-bg: var(--gray-blue);
+    --text-main: var(--ice-white);
+}
+
+body {
+    background-color: var(--app-bg);
+    color: var(--text-main);
+    transition: 0.3s;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+.custom-card {
+    background-color: var(--card-bg);
+    border: 1px solid var(--purple);
+    border-radius: 12px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+}
+
+.btn-purple {
+    background-color: var(--purple);
+    color: white;
+    border: none;
+}
+
+.btn-purple:hover {
+    background-color: #4a3e7a;
+    color: #fff;
+}
+
+/* Hover Tilt Animation */
+.tilt-card {
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.tilt-card:hover {
+    transform: translateY(-5px) rotateX(2deg) rotateY(-2deg);
+    box-shadow: 0 15px 30px rgba(96, 81, 155, 0.3);
+}
+
+.status-done { text-decoration: line-through; color: #28a745; opacity: 0.7; }
