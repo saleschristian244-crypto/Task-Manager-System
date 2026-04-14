@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --purple-main: #60519b;
+            --dark-bg: #1e202c;
+            --card-gray: #31323e;
+            --text-silver: #bfc0d1;
+        }
+
+        [data-bs-theme="dark"] body { background-color: var(--dark-bg); color: var(--text-silver); }
+        [data-bs-theme="dark"] .card { background-color: var(--card-gray); border-color: var(--purple-main); }
+        
+        .btn-purple { background-color: var(--purple-main); color: white; border: none; }
+        .btn-purple:hover { background-color: #4a3e7a; color: white; }
+
+        /* Hover Tilt Animation */
+        .tilt-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .tilt-card:hover {
+            transform: perspective(1000px) rotateX(2deg) rotateY(-1deg) translateY(-5px);
+            box-shadow: 0 10px 20px rgba(96, 81, 155, 0.3);
+        }
+        
+        .status-done { text-decoration: line-through; opacity: 0.6; }
+    </style>
+</head>
+<body class="p-4">
+
+<div class="container" style="max-width: 800px;">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold">Tasks</h2>
+        <button class="btn btn-outline-secondary" onclick="toggleTheme()">🌓 Dark Mode</button>
+    </div>
+
+    <div id="login-ui" class="card p-4 tilt-card shadow-sm mb-4">
+        <h4 class="mb-3">Secure Login</h4>
+        <input type="text" id="user" class="form-control mb-2" placeholder="admin">
+        <input type="password" id="pass" class="form-control mb-3" placeholder="admin123">
+        <button onclick="doLogin()" class="btn btn-purple w-100">Login</button>
+    </div>
+
+    <div id="main-ui" style="display:none;">
+        <div class="card p-3 mb-3 tilt-card">
+            <div class="input-group">
+                <input type="text" id="newTask" class="form-control" placeholder="What's next?">
+                <button onclick="addTask()" class="btn btn-purple">Add Task</button>
+            </div>
+        </div>
+
+        <input type="text" id="search" class="form-control mb-3" placeholder="🔍 Search tasks..." onkeyup="render()">
+
+        <div class="table-responsive card p-2 tilt-card">
+            <table class="table table-hover">
+                <thead><tr><th>Task</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody id="taskTable"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+let tasks = [];
+
+function toggleTheme() {
+    const html = document.documentElement;
+    html.setAttribute('data-bs-theme', html.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark');
+}
+
+async function api(action, method = 'GET', body = null) {
+    const options = { method };
+    if (body) options.body = JSON.stringify(body);
+    const res = await fetch(`api.php?action=${action}`, options);
+    return res.json();
+}
+
+async function doLogin() {
+    const data = await api('login', 'POST', { username: user.value, password: pass.value });
+    if (data.success) {
+        document.getElementById('login-ui').style.display = 'none';
+        document.getElementById('main-ui').style.display = 'block';
+        refresh();
+    } else alert("Invalid Login");
+}
+
+async function refresh() {
+    tasks = await api('get_tasks');
+    render();
+}
+
+function render() {
+    const term = search.value.toLowerCase();
+    taskTable.innerHTML = tasks
+        .filter(t => t.title.toLowerCase().includes(term))
+        .map(t => `
+            <tr>
+                <td class="${t.status === 'Done' ? 'status-done' : ''}">${t.title}</td>
+                <td><span class="badge ${t.status === 'Done' ? 'bg-success' : 'bg-warning'}">${t.status}</span></td>
+                <td>
+                    <button class="btn btn-sm btn-outline-info" onclick="toggleStatus(${t.id}, '${t.status}')">✓</button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="del(${t.id})">✕</button>
+                </td>
+            </tr>
+        `).join('');
+}
+
+async function addTask() {
+    if (!newTask.value) return;
+    await api('add_task', 'POST', { title: newTask.value });
+    newTask.value = '';
+    refresh();
+}
+
+async function toggleStatus(id, curr) {
+    await api('update_task', 'PUT', { id, status: curr === 'Pending' ? 'Done' : 'Pending' });
+    refresh();
+}
+
+async function del(id) {
+    if (confirm('Delete?')) {
+        await api('delete_task', 'DELETE', { id });
+        refresh();
+    }
+}
+</script>
+</body>
+</html>
